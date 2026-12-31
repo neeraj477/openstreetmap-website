@@ -151,6 +151,22 @@ class DiaryEntrySystemTest < ApplicationSystemTestCase
     assert_no_content I18n.t("diary_entries.diary_entry.full_entry")
   end
 
+  test "map should work after failing to create an entry" do
+    sign_in_as(create(:user))
+    visit new_diary_entry_path
+
+    fill_in "diary_entry_title", :with => "   "
+    fill_in "diary_entry_body", :with => "Some text"
+    fill_in "latitude", :with => "1.1"
+    fill_in "longitude", :with => "2.2"
+    click_on "Publish"
+
+    assert_css ".invalid-feedback"
+    click_on "Use Map"
+
+    assert_css "#map .maplibregl-marker"
+  end
+
   test "contents after diary entry should be below floated images" do
     user = create(:user)
     diary_entry = create(:diary_entry, :user => user, :body => "<img width=100 height=1000 align=left alt='Floated Image'>")
