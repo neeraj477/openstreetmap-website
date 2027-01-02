@@ -30,6 +30,9 @@ class NoteComment < ApplicationRecord
   belongs_to :note, :touch => true
   belongs_to :author, :class_name => "User", :optional => true, :counter_cache => true
 
+  # Comments which haven't been hidden, and are either anonymous or by an active user
+  scope :visible, -> { left_joins(:author).where(:visible => true, :users => { :status => [nil, "active", "confirmed"] }) }
+
   validates :id, :uniqueness => true, :presence => { :on => :update },
                  :numericality => { :on => :update, :only_integer => true }
   validates :note, :associated => true

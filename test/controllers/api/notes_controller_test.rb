@@ -1266,6 +1266,26 @@ module Api
       assert_response :success
     end
 
+    def test_feed_hidden_comments
+      note = create(:note)
+      create(:note_comment, :note => note, :body => "Anonymous comment")
+      create(:note_comment, :note => note, :body => "Active comment", :author => create(:user))
+      create(:note_comment, :note => note, :body => "Confirmed comment", :author => create(:user, :confirmed))
+      create(:note_comment, :note => note, :body => "Suspended comment", :author => create(:user, :suspended))
+      create(:note_comment, :note => note, :body => "Deleted comment", :author => create(:user, :deleted))
+      create(:note_comment, :note => note, :body => "Hidden comment", :visible => false)
+
+      get feed_api_notes_path(:format => "rss")
+      assert_response :success
+      assert_select "rss>channel>item", :count => 3
+      assert_match "Anonymous comment", @response.body
+      assert_match "Active comment", @response.body
+      assert_match "Confirmed comment", @response.body
+      assert_no_match "Suspended comment", @response.body
+      assert_no_match "Deleted comment", @response.body
+      assert_no_match "Hidden comment", @response.body
+    end
+
     def test_feed_fail
       get feed_api_notes_path(:bbox => "1,1,1.2", :format => "rss")
       assert_response :bad_request
